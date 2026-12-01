@@ -522,6 +522,35 @@
       .set-pal{ padding:4px 2px 6px; }
       .dy-sticky{ position:static; flex:none; max-height:42%; overflow-y:auto; }
       .dy-scroll{ flex:1; min-height:0; overflow-y:auto; position:relative; overscroll-behavior:contain; }
+      /* ---- round 8 ---- */
+      .title-block .sub{ display:flex; align-items:center; min-width:0; }
+      .title-block .sub #viewName{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+      .sync-chip{ display:inline-flex; align-items:center; gap:4px; margin-left:8px; padding:0 8px; height:18px; min-height:18px; border-radius:999px; border:1px solid var(--line); background:var(--sheet-2); color:var(--ink-2); font-size:10px; flex:none; }
+      .sync-chip .dot{ display:block; width:6px; height:6px; border-radius:50%; background:var(--ink-3); }
+      .sync-chip .dot.on{ background:#43b581; } .sync-chip .dot.busy{ background:#e9bc3f; } .sync-chip .dot.err{ background:var(--sun); }
+      .set-tabs{ display:flex; gap:4px; margin:2px 0 8px; border-bottom:1px solid var(--line-soft); }
+      .set-tabs button{ flex:1; border:0; border-bottom:2px solid transparent; background:none; padding:4px 0; min-height:30px; font-size:13px; color:var(--ink-2); }
+      .set-tabs button.on{ color:var(--accent-text); border-bottom-color:var(--theme); font-weight:700; }
+      .tabpane[hidden]{ display:none; }
+      .sync-detail{ font-size:12px; color:var(--ink-2); line-height:1.5; padding:2px 0 4px; word-break:break-all; }
+      .btn-row{ display:flex; gap:8px; margin:4px 0 6px; }
+      .btn-row .mini{ flex:1; border:1px solid var(--line); border-radius:10px; background:var(--sheet-2); color:var(--ink); font-size:13px; min-height:34px; }
+      .btn-row .mini[hidden]{ display:none; }
+      .preset-row{ grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+      .preset-row .preset{ font-size:11.5px; }
+      .cal-item .pal-row{ margin:2px 0 6px 28px; }
+      .cal-item .pal-note{ margin-left:28px; }
+      .dt-head{ display:flex; align-items:flex-start; gap:10px; margin-bottom:6px; }
+      .dt-dot{ width:12px; height:12px; border-radius:4px; margin-top:7px; flex:none; }
+      .dt-title{ margin:0; font-size:17px; line-height:1.4; word-break:break-word; }
+      .dt-row{ display:flex; gap:10px; padding:7px 0; border-top:1px solid var(--line-soft); font-size:14px; }
+      .dt-row[hidden]{ display:none; }
+      .dt-k{ flex:none; width:68px; font-size:12px; color:var(--ink-2); padding-top:1px; }
+      .dt-v{ flex:1; min-width:0; word-break:break-word; }
+      .dt-desc{ white-space:pre-wrap; max-height:120px; overflow-y:auto; }
+      .wk-card{ display:flex; flex-direction:column; min-height:0; }
+      .wk-evs{ flex:1; min-height:0; overflow:hidden; }
+      .wk-more{ font-size:10px; color:var(--ink-2); }
     </style>
   </head>
   <body>
@@ -531,7 +560,7 @@
         <header>
           <div class="title-block">
             <div class="ym" id="ymTitle">マイカレンダー</div>
-            <div class="sub" id="viewName">縦スクロール（グリッド）</div>
+            <div class="sub"><span id="viewName">縦スクロール（グリッド）</span><button type="button" class="sync-chip" id="syncChip"><i class="dot" id="syncDot"></i><span id="syncText">未接続</span></button></div>
           </div>
           <button class="hbtn today-btn" id="todayBtn" aria-label="今日へ移動">今日</button>
           <button class="hbtn" id="searchBtn" aria-label="検索">
@@ -545,13 +574,6 @@
           </button>
         </header>
 
-        <div class="syncbar" id="syncbar">
-          <span class="dot" id="syncDot" aria-hidden="true"></span>
-          <span class="stext" id="syncText">Googleカレンダー未接続</span>
-          <button id="resyncBtn" hidden>更新</button>
-          <button id="syncBtn" class="primary">接続</button>
-        </div>
-
         <div class="wdays" id="wdays"></div>
 
         <div class="stage" id="stage">
@@ -561,8 +583,6 @@
           <section class="view fill" id="view-month"></section>
           <section class="view" id="view-week"></section>
           <section class="view fill" id="view-weekA"></section>
-          <section class="view fill" id="view-weekB"></section>
-          <section class="view fill" id="view-weekC"></section>
           <section class="view fill" id="view-day"></section>
           <section class="view" id="view-list"></section>
         </div>
@@ -577,92 +597,96 @@
     <div class="scrim" id="scrim"></div>
 
     <!-- Google connect popover -->
-    <div class="popover" id="googlePop" role="dialog" aria-label="Googleカレンダー連携">
-      <h3 class="pop-title">Googleカレンダー連携</h3>
-      <div class="g-msg" id="gStatus">ブラウザから直接Googleカレンダーにつなぎます。予定データがこのアプリのサーバーに送られることはありません。</div>
-      <h4>初回だけ必要な設定（Google Cloud）</h4>
-      <ol class="steps">
-        <li><a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a>でプロジェクトを作成（既存でもOK）</li>
-        <li>「APIとサービス → ライブラリ」で <b>Google Calendar API</b> を有効化</li>
-        <li>「OAuth同意画面」を設定（外部・アプリ名は任意）</li>
-        <li>「認証情報 → 認証情報を作成 → OAuthクライアントID」で種類「ウェブアプリケーション」を作成</li>
-        <li>「承認済みのJavaScript生成元」に、このページをブラウザで開いたときのアドレス（ドメイン部分まで）を追加</li>
-        <li>発行された<b>クライアントID</b>を下に貼り付けて「保存して接続」</li>
-      </ol>
-      <label for="clientIdInput" style="display:block;font-size:12px;color:var(--ink-2);margin-top:14px;font-weight:600">OAuthクライアントID</label>
-      <input class="g-input" id="clientIdInput" type="text" placeholder="xxxxxxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false" />
-      <button class="g-connect" id="gConnectBtn">保存して接続</button>
-      <div class="g-msg err" id="gMsg"></div>
-      <div id="calSection" hidden>
-        <h4>表示するカレンダーと色</h4>
-        <div class="cal-list" id="calList"></div>
-        <button class="g-disconnect" id="gDisconnectBtn">接続を解除する</button>
+    <!-- Settings popover (tabs: settings / calendars / help) -->
+    <div class="popover center small" id="settingsPop" role="dialog" aria-label="設定">
+      <h3 class="pop-title">設定</h3>
+      <div class="set-tabs" id="setTabs">
+        <button type="button" class="on" data-tab="set">設定</button>
+        <button type="button" data-tab="cal">カレンダー</button>
+        <button type="button" data-tab="help">説明</button>
       </div>
-      <h4>ホーム画面に追加</h4>
-      <p class="home-note">iPhone（Safari）: 共有ボタン →「ホーム画面に追加」。Android（Chrome）: メニュー →「ホーム画面に追加」。アイコンから直接このカレンダーを開けるようになります。</p>
+
+      <div class="tabpane" id="tabSet">
+        <h4>カラースタイル</h4>
+        <div class="preset-row" id="presetRow"></div>
+        <div class="custom-colors" id="customColors" hidden>
+          <div class="color-row"><span>フレーム（背景）の色</span><input type="color" id="ccFrame" /></div>
+          <div class="color-row"><span>用紙の色</span><input type="color" id="ccPaper" /></div>
+          <div class="color-row"><span>文字の色</span><input type="color" id="ccInk" /></div>
+          <div class="color-row"><span>今日のマーカーの色</span><input type="color" id="ccToday" /></div>
+          <div class="warn-box" id="customWarn" hidden></div>
+        </div>
+        <h4>ツールバーに表示するビュー</h4>
+        <div id="viewToggleList"></div>
+      </div>
+
+      <div class="tabpane" id="tabCal" hidden>
+        <h4>Googleカレンダーとの同期</h4>
+        <div class="g-msg" id="gStatus">未接続です。下のクライアントIDを入れて接続してください。</div>
+        <div class="sync-detail" id="syncDetail"></div>
+        <div class="btn-row">
+          <button type="button" class="mini" id="resyncBtn" hidden>今すぐ同期</button>
+          <button type="button" class="mini" id="reconnectBtn" hidden>再接続</button>
+        </div>
+        <label for="clientIdInput" style="display:block;font-size:12px;color:var(--ink-2);margin-top:8px;font-weight:600">OAuthクライアントID</label>
+        <input class="g-input" id="clientIdInput" type="text" placeholder="xxxxxxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false" />
+        <button class="g-connect" id="gConnectBtn">保存して接続</button>
+        <div class="g-msg err" id="gMsg"></div>
+        <div id="calSection" hidden>
+          <h4>カレンダーの表示と色</h4>
+          <div class="pal-note" style="margin-top:0">チェックで表示・非表示を切り替えます。色の丸をタップすると色を変えられます（この端末の表示だけが変わり、Googleカレンダーは変わりません）。</div>
+          <div class="cal-list" id="calList"></div>
+          <button class="g-disconnect" id="gDisconnectBtn">接続を解除する</button>
+        </div>
+      </div>
+
+      <div class="tabpane" id="tabHelp" hidden>
+        <h4>操作</h4>
+        <ul class="gest-list">
+          <li><b>日をタップ</b>：その日を選ぶ（月・縦グリッド・週カードでは、下に予定リストが出ます）</li>
+          <li><b>日をダブルタップ</b>：その日に予定を追加</li>
+          <li><b>予定をタップ</b>：予定の詳細を表示（「編集」ボタンから編集）</li>
+          <li><b>予定を長押ししてドラッグ</b>：別の日へ移動またはコピー</li>
+          <li><b>左右にスワイプ</b>：前後の月・週・日へ移動</li>
+          <li><b>年月の表示をタップ</b>：日付を選んでジャンプ</li>
+          <li><b>上部の同期の表示をタップ</b>：同期の状態とカレンダーの設定を開く</li>
+        </ul>
+        <h4>予定の入力</h4>
+        <ul class="gest-list">
+          <li>繰り返し（毎日・平日・毎週・2週間ごと・毎月・毎年）を設定できます。繰り返しの1回分を開いたときの設定変更は、Googleカレンダーで行ってください。</li>
+          <li>通知はGoogleカレンダー側で鳴ります。端末内保存の予定は通知されません。</li>
+        </ul>
+        <h4>同期について</h4>
+        <ul class="gest-list">
+          <li>表示範囲に余裕を加えた約26か月分を読み込みます。</li>
+          <li>予定データは、ブラウザから直接Googleカレンダーとやり取りし、このアプリのサーバーには送られません。</li>
+          <li>アクセス許可は約1時間で切れます。切れると上部の表示が「要再接続」になるので、タップして再接続してください。</li>
+        </ul>
+        <h4>Googleとの接続の準備（初回のみ）</h4>
+        <ol class="steps">
+          <li><a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a>でプロジェクトを作成（既存でもOK）</li>
+          <li>「APIとサービス → ライブラリ」で <b>Google Calendar API</b> を有効化</li>
+          <li>「OAuth同意画面」を設定（外部・アプリ名は任意）</li>
+          <li>「認証情報 → 認証情報を作成 → OAuthクライアントID」で種類「ウェブアプリケーション」を作成</li>
+          <li>「承認済みのJavaScript生成元」に、このページのアドレス（ドメイン部分まで）を追加</li>
+          <li>発行された<b>クライアントID</b>を、「カレンダー」タブに貼り付けて「保存して接続」</li>
+        </ol>
+        <h4>ホーム画面に追加</h4>
+        <p class="home-note">iPhone（Safari）: 共有ボタン →「ホーム画面に追加」。アイコンから直接このカレンダーを開けるようになります。</p>
+      </div>
       <button class="pop-close" data-close>閉じる</button>
     </div>
 
-    <!-- Settings popover -->
-    <div class="popover center small" id="settingsPop" role="dialog" aria-label="設定">
-      <h3 class="pop-title">設定</h3>
-
-      <h4>テーマカラー（配色）</h4>
-      <div class="preset-row" id="presetRow"></div>
-      <div class="custom-colors" id="customColors" hidden>
-        <div class="color-row"><span>フレーム（背景）の色</span><input type="color" id="ccFrame" /></div>
-        <div class="color-row"><span>用紙の色</span><input type="color" id="ccPaper" /></div>
-        <div class="color-row"><span>文字の色</span><input type="color" id="ccInk" /></div>
-        <div class="color-row"><span>今日のマーカーの色</span><input type="color" id="ccToday" /></div>
-        <div class="warn-box" id="customWarn" hidden></div>
-      </div>
-
-      <h4>リフィル（用紙）</h4>
-      <div class="refills" id="refillRow">
-        <button class="refill on" data-refill="white"><span class="chip" style="background:#ffffff"></span>ホワイト</button>
-        <button class="refill" data-refill="cream"><span class="chip" style="background:#faf3e3"></span>クリーム</button>
-        <button class="refill" data-refill="dark"><span class="chip" style="background:#26262b"></span>ダーク</button>
-        <button class="refill" data-refill="auto"><span class="chip" style="background:linear-gradient(90deg,#ffffff 50%,#26262b 50%)"></span>自動</button>
-      </div>
-
-      <h4>週と暦</h4>
-      <div class="set-row">
-        <span class="set-label">週の始まり</span>
-        <select id="weekStartSel" aria-label="週の始まり">
-          <option value="1">月曜日始まり</option>
-          <option value="0">日曜日始まり</option>
-        </select>
-      </div>
-
-      <h4>カレンダーの色</h4>
-      <div class="pal-note" style="margin-top:0">カレンダーの行をタップすると、すぐ下に色の一覧が開きます。この端末の表示だけが変わり、Googleカレンダーの色は変わりません。</div>
-      <div class="cal-list" id="setCalList"></div>
-
-
-      <h4>同期する期間</h4>
-      <div class="set-row" style="border-top:0">
-        <span class="set-label">Googleから読み込む範囲<small>表示範囲に余裕を加えた約26か月分を取得します</small></span>
-        <span style="font-size:13px;font-weight:600;flex:none">約26か月</span>
-      </div>
-
-      <h4>ツールバーに表示するビュー</h4>
-      <div id="viewToggleList"></div>
-
-      <h4>ジェスチャー（操作一覧）</h4>
-      <ul class="gest-list">
-        <li><b>日をタップ</b>：その日を選ぶ（月・縦グリッド・週カードでは予定リストが出ます）</li>
-        <li><b>日をダブルタップ</b>：その日に予定を追加</li>
-        <li><b>予定をタップ</b>：予定を編集</li>
-        <li><b>予定を長押ししてドラッグ</b>：別の日へ移動またはコピー</li>
-        <li><b>左右にスワイプ</b>：前後の月・週・日へ移動</li>
-        <li><b>年月の表示をタップ</b>：日付を選んでジャンプ</li>
-      </ul>
-      <div class="pal-note" style="margin-top:6px">使わない操作はオフにできます。</div>
-      <label class="set-check"><input type="checkbox" id="gestDragChk" /><span class="grow">長押しドラッグ</span></label>
-      <label class="set-check"><input type="checkbox" id="gestDblChk" /><span class="grow">ダブルタップで追加</span></label>
-      <label class="set-check"><input type="checkbox" id="gestSwipeNavChk" /><span class="grow">左右スワイプで移動</span></label>
-
-
+    <!-- Event detail popover -->
+    <div class="popover center" id="dtPop" role="dialog" aria-label="予定の詳細">
+      <div class="dt-head"><i class="dt-dot" id="dtDot"></i><h3 class="dt-title" id="dtTitle"></h3></div>
+      <div class="dt-row"><span class="dt-k">日時</span><span class="dt-v" id="dtWhen"></span></div>
+      <div class="dt-row"><span class="dt-k">カレンダー</span><span class="dt-v" id="dtCal"></span></div>
+      <div class="dt-row" id="dtLocRow"><span class="dt-k">場所</span><span class="dt-v" id="dtLoc"></span></div>
+      <div class="dt-row" id="dtRepRow"><span class="dt-k">繰り返し</span><span class="dt-v">繰り返し予定の1回分</span></div>
+      <div class="dt-row" id="dtAlertRow"><span class="dt-k">通知</span><span class="dt-v" id="dtAlert"></span></div>
+      <div class="dt-row" id="dtDescRow"><span class="dt-k">メモ</span><span class="dt-v dt-desc" id="dtDesc"></span></div>
+      <button class="save-btn" type="button" id="dtEditBtn" style="margin-top:10px">編集</button>
       <button class="pop-close" data-close>閉じる</button>
     </div>
 
@@ -821,9 +845,7 @@
         { id:"vlist", label:"縦リスト", name:"縦スクロール（リスト）", icon:'<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.3h17M3.5 14.6h17M7 6.6h4M7 12h7M7 17.3h5"/>' },
         { id:"month", label:"月", name:"月ビュー", icon:'<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.5 2.8V6M15.5 2.8V6M7 12.4h.01M12 12.4h.01M17 12.4h.01M7 16.8h.01M12 16.8h.01M17 16.8h.01" stroke-linecap="round"/>' },
         { id:"week", label:"週", name:"週ビュー", icon:'<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8.2 4v16M12.9 4v16M17.5 4v16"/>' },
-        { id:"weekA", label:"平日大", name:"週カード（平日が大きめ）", icon:'<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M12 4v16M3.5 12h8.5M12 9.3h8.5M12 14.6h8.5"/>' },
-        { id:"weekB", label:"土日大", name:"週カード（土日が大きめ）", icon:'<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M12 4v16M3.5 9.3h8.5M3.5 14.6h8.5M12 12h8.5"/>' },
-        { id:"weekC", label:"均等", name:"週カード（同じ大きさ）", icon:'<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M12 4v16M3.5 12h17"/>' },
+        { id:"weekA", label:"週カード", name:"週カード", icon:'<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M12 4v16M3.5 12h8.5M12 9.3h8.5M12 14.6h8.5"/>' },
         { id:"day", label:"日", name:"日ビュー", icon:'<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17"/><circle cx="12" cy="14.8" r="2.4"/>' },
         { id:"list", label:"リスト", name:"リスト・検索", icon:'<path d="M8.5 6h12M8.5 12h12M8.5 18h12"/><circle cx="4.2" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.2" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.2" cy="18" r="1.1" fill="currentColor" stroke="none"/>' }
       ];
@@ -834,29 +856,33 @@
 
       var PALETTE = ["#ef5350","#ec407a","#ab47bc","#7e57c2","#5c6bc0","#42a5f5","#26a69a","#66bb6a","#9ccc65","#ffa726","#ff7043","#8d6e63","#78909c","#26c6da"];
       var THEME_PRESETS = [
-        { id:"red",    name:"スタッカルレッド",   theme:"#d9534f", deep:"#c0453e", refill:"white", backdrop:"#dedbd6" },
-        { id:"pink",   name:"ローズピンク",       theme:"#d9577f", deep:"#bf4166", refill:"white", backdrop:"#e0d9db" },
-        { id:"orange", name:"サンセットオレンジ", theme:"#d9692a", deep:"#b9551b", refill:"white", backdrop:"#e0dad3" },
-        { id:"brown",  name:"コーヒーブラウン",   theme:"#8a6248", deep:"#6f4d37", refill:"cream", backdrop:"#ddd8d1" },
-        { id:"green",  name:"フォレストグリーン", theme:"#4f9a62", deep:"#3d7f4f", refill:"white", backdrop:"#d9ddd8" },
-        { id:"teal",   name:"ティール",           theme:"#2f9a98", deep:"#237d7b", refill:"white", backdrop:"#d6dddc" },
-        { id:"blue",   name:"オーシャンブルー",   theme:"#4a7fb5", deep:"#38648f", refill:"white", backdrop:"#d8dde2" },
-        { id:"indigo", name:"インディゴ",         theme:"#5a63c4", deep:"#4650a8", refill:"white", backdrop:"#d9dae2" },
-        { id:"purple", name:"ラベンダーパープル", theme:"#8e63b5", deep:"#744d99", refill:"white", backdrop:"#ded9e2" },
-        { id:"slate",  name:"スレートグレー",     theme:"#6b7580", deep:"#535c66", refill:"white", backdrop:"#dadcdf" },
-        { id:"dark",   name:"ミッドナイト",       theme:"#4a5064", deep:"#333947", refill:"dark",  backdrop:"#101014" }
+        { id:"red",    name:"レッド",       theme:"#d9534f", deep:"#c0453e", backdrop:"#dedbd6" },
+        { id:"pink",   name:"ピンク",       theme:"#d9577f", deep:"#bf4166", backdrop:"#e0d9db" },
+        { id:"orange", name:"オレンジ",     theme:"#d9692a", deep:"#b9551b", backdrop:"#e0dad3" },
+        { id:"green",  name:"グリーン",     theme:"#4f9a62", deep:"#3d7f4f", backdrop:"#d9ddd8" },
+        { id:"teal",   name:"ティール",     theme:"#2f9a98", deep:"#237d7b", backdrop:"#d6dddc" },
+        { id:"blue",   name:"ブルー",       theme:"#4a7fb5", deep:"#38648f", backdrop:"#d8dde2" },
+        { id:"purple", name:"パープル",     theme:"#8e63b5", deep:"#744d99", backdrop:"#ded9e2" },
+        { id:"dark",   name:"ミッドナイト", theme:"#4a5064", deep:"#333947", backdrop:"#1a1a20" }
       ];
       function relLum(hex){
         var c = hexRgb(hex).map(function(v){ v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
         return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
       }
       function contrastRatio(a, b){ var x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+      function pickRed(bg){
+        var cands = ["#c62828", "#b71c1c", "#ff8a80", "#ffb4ab", "#ff6659", "#8e0000"], best = cands[0], bestR = 0;
+        for (var i = 0; i < cands.length; i++){ var r = contrastRatio(cands[i], bg); if (r >= 4.5) return cands[i]; if (r > bestR){ bestR = r; best = cands[i]; } }
+        return best;
+      }
       function updateCustomWarn(){
         var c = settings.customTheme, w = [], el = document.getElementById("customWarn");
         if (!el) return;
         if (contrastRatio("#ffffff", c.frame) < 3) w.push("フレームの色が明るく、白い文字（下のバーやボタン）が読みにくくなります。");
         if (contrastRatio(c.ink, c.paper) < 4.5) w.push("文字の色と用紙の色が近く、予定やメモが読みにくくなります。");
         if (contrastRatio("#ffffff", c.today) < 3) w.push("今日のマーカーの色が明るく、中の数字が読みにくくなります。");
+        var red = pickRed(c.paper);
+        el.style.color = red; el.style.background = "transparent"; el.style.border = "1px solid " + red;
         el.hidden = !w.length;
         el.innerHTML = w.length ? "<b>⚠ 読みにくくなる可能性があります</b><ul>" + w.map(function(t){ return "<li>" + t + "</li>"; }).join("") + "</ul>" : "";
       }
@@ -909,6 +935,9 @@
         /* sync range is fixed to the full period */
         settings.syncRange = "all";
         settings.gestures.longpress = false; settings.gestures.swipeDelete = false; settings.gestures.twoFingerSwipe = false;
+        settings.gestures.drag = true; settings.gestures.dbltap = true; settings.gestures.swipeNav = true;
+        settings.weekStart = 1; settings.refill = "auto";
+        if (settings.themePreset !== "custom" && !THEME_PRESETS.some(function(p){ return p.id === settings.themePreset; })) settings.themePreset = "red";
         /* week start is a two-way choice: Monday or Sunday */
         if (settings.weekStart !== 0 && settings.weekStart !== 1) settings.weekStart = 1;
       }
@@ -1056,15 +1085,19 @@
       /* ================= sync status UI ================= */
       var syncDot = document.getElementById("syncDot");
       var syncText = document.getElementById("syncText");
-      var syncBtn = document.getElementById("syncBtn");
-      var resyncBtn = document.getElementById("resyncBtn");
+      var lastSyncMsg = "";
       function setSync(state, text){
+        if (text) lastSyncMsg = text;
         syncDot.className = "dot" + (state ? " " + state : "");
-        if (text) syncText.textContent = text;
-        var connected = !!accessToken;
-        syncBtn.textContent = connected ? "カレンダー" : (clientId ? "再接続" : "接続");
-        syncBtn.classList.toggle("primary", !connected);
-        resyncBtn.hidden = !connected;
+        var connected = !!accessToken, label;
+        if (state === "busy") label = "同期中";
+        else if (state === "err") label = connected ? "同期エラー" : "要再接続";
+        else if (state === "on"){ var m = /(\d{1,2}:\d{2})/.exec(lastSyncMsg); label = "同期済み" + (m ? " " + m[1] : ""); }
+        else label = clientId ? (connected ? "同期待ち" : "保存データ") : "未接続";
+        syncText.textContent = label;
+        var d = document.getElementById("syncDetail"); if (d) d.textContent = lastSyncMsg;
+        var rb = document.getElementById("resyncBtn"); if (rb) rb.hidden = !connected;
+        var cb = document.getElementById("reconnectBtn"); if (cb) cb.hidden = connected || !clientId;
       }
       function renderConnectCard(){
         /* Google connection UI lives only in the settings screen */
@@ -1600,10 +1633,10 @@
         var wrap = document.getElementById("calList");
         wrap.innerHTML = "";
         calendars.forEach(function(cal){
-          var row = document.createElement("div");
-          row.className = "cal-row";
-          var lab = document.createElement("label");
-          lab.className = "cal-vis";
+          var open = colorOpenId === cal.id;
+          var box = document.createElement("div"); box.className = "cal-item" + (open ? " open" : "");
+          var row = document.createElement("div"); row.className = "cal-row";
+          var lab = document.createElement("label"); lab.className = "cal-vis";
           var cb = document.createElement("input");
           cb.type = "checkbox"; cb.checked = !hiddenCals[cal.id];
           cb.setAttribute("aria-label", cal.summary + " を表示");
@@ -1613,31 +1646,14 @@
           });
           lab.appendChild(cb);
           var dot = document.createElement("button");
-        dot.addEventListener("click", function(ev){ ev.stopPropagation(); closePops(); setTimeout(function(){ openPop("settingsPop"); openCalColorPicker(cal); }, 80); });
           dot.type = "button"; dot.className = "cdot"; dot.style.background = cal.color;
           dot.title = "色を変更"; dot.setAttribute("aria-label", cal.summary + " の色を変更");
-            var nm = document.createElement("span"); nm.className = "cname"; nm.textContent = cal.summary;
+          dot.addEventListener("click", function(){ colorOpenId = open ? null : cal.id; renderCalList(); });
+          var nm = document.createElement("span"); nm.className = "cname"; nm.textContent = cal.summary;
           var role = document.createElement("span"); role.className = "crole";
           role.textContent = cal.primary ? "メイン" : (cal.accessRole === "owner" ? "所有者" : cal.accessRole === "writer" ? "編集可" : "閲覧のみ");
           row.appendChild(lab); row.appendChild(dot); row.appendChild(nm); row.appendChild(role);
-          wrap.appendChild(row);
-        });
-        renderSetCalList();
-      }
-      var themeMeta = null, lastTheme = "#c0453e";
-      function setThemeColor(v){ lastTheme = v; var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", v); }
-      function applyFx(){}; /* P1-9: 試験用のぼけ診断（viewport改変含む）は削除 */
-      var colorOpenId = null;
-      function renderSetCalList(){
-        var w = document.getElementById("setCalList"); w.innerHTML = "";
-        if (!calendars.length){ w.innerHTML = '<div class="pal-note">Googleカレンダーに接続すると、カレンダーごとの色を変更できます。</div>'; return; }
-        calendars.forEach(function(cal){
-          var open = colorOpenId === cal.id;
-          var wrap = document.createElement("div"); wrap.className = "set-cal-wrap" + (open ? " open" : "");
-          var row = document.createElement("button"); row.type = "button"; row.className = "set-cal";
-          row.innerHTML = '<i style="background:' + cal.color + '"></i><span>' + esc(cal.summary) + '</span><em>' + (open ? "閉じる ▴" : "色を変更 ▾") + '</em>';
-          row.addEventListener("click", function(){ colorOpenId = open ? null : cal.id; renderSetCalList(); });
-          wrap.appendChild(row);
+          box.appendChild(row);
           if (open){
             var pal = document.createElement("div"); pal.className = "pal-row set-pal";
             PALETTE.forEach(function(c){
@@ -1652,13 +1668,18 @@
             g.style.background = cal.backgroundColor; g.title = "Googleカレンダーの色"; g.setAttribute("aria-label", "Googleカレンダーの色を使う");
             g.addEventListener("click", function(){ setCalColor(cal, cal.backgroundColor); });
             pal.appendChild(g);
-            wrap.appendChild(pal);
+            box.appendChild(pal);
             var note = document.createElement("div"); note.className = "pal-note"; note.textContent = "右端の四角は、Googleカレンダー側の色です。";
-            wrap.appendChild(note);
+            box.appendChild(note);
           }
-          w.appendChild(wrap);
+          wrap.appendChild(box);
         });
       }
+      var themeMeta = null, lastTheme = "#c0453e";
+      function setThemeColor(v){ lastTheme = v; var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", v); }
+      function applyFx(){}; /* P1-9: 試験用のぼけ診断（viewport改変含む）は削除 */
+      var colorOpenId = null;
+      function renderSetCalList(){ renderCalList(); }
       function openCalColorPicker(cal){
         colorOpenId = cal.id; renderSetCalList();
         setTimeout(function(){ var el = document.querySelector(".set-cal-wrap.open"); if (el) el.scrollIntoView({ block: "center" }); }, 140);
@@ -1713,6 +1734,7 @@
         return s;
       }
       var monthMax = 3;
+      function rowHasHol(wk){ for (var i = 0; i < 7; i++){ if (holOf(addDays(wk, i))) return true; } return false; }
       function multiOf(e){ return addDays(e.endKeyExcl, -1) > e.startKey; }
       function weekSlots(wKey){
         var days = [], list = [], seen = {}, out = {}, slots = [];
@@ -1734,8 +1756,8 @@
         var h = '<div class="'+cls+'" data-date="'+k+'" role="button" tabindex="0" aria-label="'+(d.getMonth()+1)+'月'+d.getDate()+'日">'
           + '<span class="dnum">'+d.getDate()+'</span>';
         if (hol) h += '<span class="hol">'+hol+'</span>';
-        if (rok && !hol) h += '<span class="rok'+(rok==="大安"?" good":"")+'">'+rok+'</span>';
-        var max = 2, singles = evs, hiddenMulti = 0;
+        else if (ms && ms.lab) h += '<span class="hol">&nbsp;</span>';
+        var max = (big && monthMax >= 3) ? 3 : 2, singles = evs, hiddenMulti = 0;
         if (ms && ms.n){
           singles = evs.filter(function(e){ return !multiOf(e); });
           var shown = Math.min(ms.n, max);
@@ -1761,8 +1783,8 @@
         var ws = null, h = '<div class="grid'+(big?" std-grid":"")+'">';
         for (var i=0;i<42;i++){
           var d = new Date(start.getFullYear(), start.getMonth(), start.getDate()+i);
-          if (i % 7 === 0) ws = weekSlots(key(d));
-          h += cellHTML(d, d.getMonth()===month, big, big ? { arr: ws.out[key(d)], n: ws.n } : null);
+          if (i % 7 === 0){ ws = weekSlots(key(d)); ws.lab = rowHasHol(key(d)); }
+          h += cellHTML(d, d.getMonth()===month, big, big ? { arr: ws.out[key(d)], n: ws.n, lab: ws.lab } : null);
         }
         return h + "</div>";
       }
@@ -1787,11 +1809,11 @@
             h += monthLabelHTML(+lp[0], +lp[1]);
             labeledFor = labelKey;
           }
-          var wsl = weekSlots(key(ws));
+          var wsl = weekSlots(key(ws)); wsl.lab = rowHasHol(key(ws));
           h += '<div class="grid">';
           for (var j=0;j<7;j++){
             var dd = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate()+j);
-            h += cellHTML(dd, dd >= RANGE_START && dd <= endMonth, false, { arr: wsl.out[key(dd)], n: wsl.n });
+            h += cellHTML(dd, dd >= RANGE_START && dd <= endMonth, false, { arr: wsl.out[key(dd)], n: wsl.n, lab: wsl.lab });
           }
           h += "</div>";
           ws = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate()+7);
@@ -1822,7 +1844,7 @@
       }
       function renderMonth(){
         var y = stdCursor.getFullYear(), m = stdCursor.getMonth();
-        var rh = (stage.clientHeight - 46) / 6; monthMax = rh > 40 ? Math.max(1, Math.min(5, Math.floor((rh - 36) / 13))) : 3;
+        var rh = (stage.clientHeight - 46) / 6; monthMax = rh >= 99 ? 3 : 2;
         document.getElementById("view-month").innerHTML =
           '<div class="std-nav"><button class="hbtn" id="stdPrev" aria-label="前の月"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>'
           + '<b>'+y+'年 '+(m+1)+'月</b>'
@@ -1899,29 +1921,33 @@
           + (hol ? '<span class="wk-hol">'+hol+'</span>' : '')
           + (rok ? '<span class="wk-rok">'+rok+'</span>' : '') + '</div><div class="wk-evs">';
         if (!evs.length) h += '<div class="wk-none">予定なし</div>';
-        evs.slice(0,6).forEach(function(e){
+        evs.forEach(function(e){
           h += '<div class="wk-ev" data-ev="'+esc(e.uid)+'" style="background:'+e.color+';color:'+fg(e.color)+'">' + (e.allDay ? "" : "<time>"+esc(e.startTime)+"</time>") + esc(e.title) + "</div>";
         });
-        if (evs.length > 6) h += '<div class="wk-more">他 '+(evs.length-6)+' 件</div>';
         return h + "</div></div>";
       }
-      function renderWeekCard(viewId, wdW, weW){
-        var s0 = weekStartOf(selected), days = [];
-        for (var i=0;i<7;i++) days.push(new Date(s0.getFullYear(), s0.getMonth(), s0.getDate()+i));
-        function wOf(d){ return (d.getDay()===0 || d.getDay()===6) ? weW : wdW; }
-        var left = days.slice(0,4), right = days.slice(4), sl = 0, sr = 0;
-        left.forEach(function(d){ sl += wOf(d); }); right.forEach(function(d){ sr += wOf(d); });
-        var T = Math.max(sl, sr);
-        function col(list, sum){
-          return list.map(function(d){ return wkCardHTML(d, wdW, weW); }).join("")
-            + '<div style="flex:' + Math.max(0, T - sum) + ' 1 0px;min-height:0"></div>';
-        }
-        document.getElementById("view-"+viewId).innerHTML = wkNavHTML(s0) + '<div class="wk-wrap"><div class="wk-col">' + col(left, sl) + '</div><div class="wk-col">' + col(right, sr) + '</div></div>';
-      }
       function renderWeekCards(){
-        renderWeekCard("weekA", 1.0, 0.8);
-        renderWeekCard("weekB", 1.0, 1.5);
-        renderWeekCard("weekC", 1.0, 1.0);
+        var s0 = weekStartOf(selected), days = [];
+        for (var i = 0; i < 7; i++) days.push(new Date(s0.getFullYear(), s0.getMonth(), s0.getDate() + i));
+        function col(list){ return list.map(function(d){ return wkCardHTML(d, 2, 1); }).join(""); }
+        document.getElementById("view-weekA").innerHTML = wkNavHTML(s0) + '<div class="wk-wrap"><div class="wk-col">' + col(days.slice(0, 3)) + '</div><div class="wk-col">' + col(days.slice(3)) + '</div></div>';
+        requestAnimationFrame(fitWeekCards);
+      }
+      function fitWeekCards(){
+        if (currentView !== "weekA") return;
+        document.querySelectorAll("#view-weekA .wk-card").forEach(function(c){
+          var box = c.querySelector(".wk-evs"); if (!box) return;
+          var old = box.querySelector(".wk-more"); if (old) old.remove();
+          var items = [].slice.call(box.querySelectorAll(".wk-ev"));
+          items.forEach(function(x){ x.style.display = ""; });
+          if (box.scrollHeight <= box.clientHeight + 1) return;
+          var more = document.createElement("div"); more.className = "wk-more"; more.textContent = "他 1 件"; box.appendChild(more);
+          var hid = 0;
+          for (var i = items.length - 1; i >= 0; i--){
+            items[i].style.display = "none"; hid++; more.textContent = "他 " + hid + " 件";
+            if (box.scrollHeight <= box.clientHeight + 1) break;
+          }
+        });
       }
       var daySeen = "", HH = 44;
       function renderDay(){
@@ -1989,7 +2015,7 @@
         document.getElementById("listResults").innerHTML = h;
       }
       var dirtyV = {};
-      var RENDERERS = { vgrid: renderVGrid, vlist: renderVList, month: renderMonth, week: renderWeek, weekA: renderWeekCards, weekB: renderWeekCards, weekC: renderWeekCards, day: renderDay, list: function(){ renderList(""); } };
+      var RENDERERS = { vgrid: renderVGrid, vlist: renderVList, month: renderMonth, week: renderWeek, weekA: renderWeekCards, day: renderDay, list: function(){ renderList(""); } };
       function lazyRender(id){
         if (!dirtyV[id] || !RENDERERS[id]) return;
         RENDERERS[id]();
@@ -2051,9 +2077,9 @@
         detail.classList.add("open");
         fitDetail();
         var sig = "o" + curDetailH;
-        if (sig !== lastDetailSig){ lastDetailSig = sig; if (currentView === "month") requestAnimationFrame(function(){ renderMonth(); }); }
+        if (sig !== lastDetailSig){ lastDetailSig = sig; if (currentView === "month") requestAnimationFrame(function(){ renderMonth(); }); if (currentView === "weekA") requestAnimationFrame(fitWeekCards); }
         detailIn.querySelectorAll("[data-ev]").forEach(function(b){
-          b.addEventListener("click", function(){ openEdit(b.getAttribute("data-ev")); });
+          b.addEventListener("click", function(){ openDetail(b.getAttribute("data-ev")); });
         });
         document.getElementById("dAdd").addEventListener("click", function(){
           openAdd(k);
@@ -2075,7 +2101,7 @@
           return;
         }
         var evEl = e.target.closest("[data-ev]");
-        if (evEl){ openEdit(evEl.getAttribute("data-ev")); return; }
+        if (evEl){ openDetail(evEl.getAttribute("data-ev")); return; }
         var t = e.target.closest("[data-date]");
         if (!t) return;
         selected = parseKey(t.getAttribute("data-date")); detailArmed = true;
@@ -2458,7 +2484,7 @@
         stage.scrollTop = 0;
         if (id === "vgrid" || id === "vlist") scrollToToday(false);
         syncTitle(); showDetail(key(selected));
-        requestAnimationFrame(function(){ scrollTimeView(id); });
+        requestAnimationFrame(function(){ scrollTimeView(id); fitWeekCards(); });
       }
       document.getElementById("toolbar").addEventListener("click", function(e){
         var b = e.target.closest("[data-view]"); if (!b) return;
@@ -2495,8 +2521,16 @@
       document.querySelectorAll("[data-close]").forEach(function(b){ b.addEventListener("click", closePops); });
       document.addEventListener("keydown", function(e){ if (e.key === "Escape") closePops(); });
 
-      syncBtn.addEventListener("click", function(){ if (!accessToken && clientId) connectGoogle(); else { openPop("googlePop"); var cs = document.getElementById("calSection"); if (!cs.hidden) setTimeout(function(){ cs.scrollIntoView(); }, 60); } });
-      resyncBtn.addEventListener("click", function(){ syncAll(true); });
+      function showTab(t){
+        ["set", "cal", "help"].forEach(function(n){ document.getElementById("tab" + n.charAt(0).toUpperCase() + n.slice(1)).hidden = n !== t; });
+        document.querySelectorAll("#setTabs button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-tab") === t); });
+        document.getElementById("settingsPop").scrollTop = 0;
+      }
+      function openSettings(tab){ openPop("settingsPop"); showTab(tab || "set"); }
+      document.getElementById("syncChip").addEventListener("click", function(){ openSettings("cal"); });
+      document.getElementById("setTabs").addEventListener("click", function(e){ var b = e.target.closest("[data-tab]"); if (b) showTab(b.getAttribute("data-tab")); });
+      document.getElementById("reconnectBtn").addEventListener("click", connectGoogle);
+      document.getElementById("resyncBtn").addEventListener("click", function(){ syncAll(true); });
       document.getElementById("gConnectBtn").addEventListener("click", connectGoogle);
       document.getElementById("gDisconnectBtn").addEventListener("click", function(){
         if (accessToken && window.google && google.accounts.oauth2){
@@ -2525,8 +2559,7 @@
         var p = pendingDrop; pendingDrop = null;
         closePops(); copyEvent(p.uid, p.toKey);
       });
-      document.getElementById("settingsBtn").addEventListener("click", function(){ openPop("settingsPop"); });
-      var ogb = document.getElementById("openGoogleBtn"); if (ogb) ogb.addEventListener("click", function(){ openPop("googlePop"); });
+      document.getElementById("settingsBtn").addEventListener("click", function(){ openSettings("set"); });
 
       /* ================= settings UI ================= */
       var presetRow = document.getElementById("presetRow");
@@ -2536,7 +2569,6 @@
         b.innerHTML = '<span class="chip" style="background:linear-gradient(150deg,' + p.theme + "," + p.deep + ')"></span>' + p.name;
         b.addEventListener("click", function(){
           settings.themePreset = p.id;
-          settings.refill = p.refill;
           saveSettings(); applyAppearance();
         });
         presetRow.appendChild(b);
@@ -2557,20 +2589,6 @@
           saveSettings(); applyAppearance();
         });
       });
-      document.getElementById("refillRow").addEventListener("click", function(e){
-        var b = e.target.closest("[data-refill]"); if (!b) return;
-        var rkRaw = b.getAttribute("data-refill"), rk = resolveRefill(rkRaw);
-        if (settings.themePreset === "custom"){
-          settings.customTheme.paper = REFILLS[rk].sheet;
-          settings.customTheme.ink = REFILLS[rk].ink;
-          document.getElementById("ccPaper").value = REFILLS[rk].sheet;
-          document.getElementById("ccInk").value = REFILLS[rk].ink;
-        } else {
-          settings.refill = rkRaw;
-        }
-        saveSettings(); applyAppearance();
-      });
-
       /* deformed (chibi) preview images for the view picker */
       function previewSVG(id){
         var T = "var(--theme)", open = '<svg viewBox="0 0 48 34" aria-hidden="true">', close = "</svg>";
@@ -2619,10 +2637,6 @@
         }
       }
       function refreshSettingsUI(){
-        document.getElementById("weekStartSel").value = String(settings.weekStart);
-        document.getElementById("gestDragChk").checked = settings.gestures.drag;
-        document.getElementById("gestDblChk").checked = settings.gestures.dbltap;
-        document.getElementById("gestSwipeNavChk").checked = settings.gestures.swipeNav !== false;
         document.getElementById("ccFrame").value = settings.customTheme.frame;
         document.getElementById("ccPaper").value = settings.customTheme.paper;
         document.getElementById("ccInk").value = settings.customTheme.ink;
@@ -2642,10 +2656,6 @@
         });
         applyAppearance();
       }
-      document.getElementById("weekStartSel").addEventListener("change", function(e){
-        settings.weekStart = parseInt(e.target.value, 10); saveSettings();
-        renderWdays(); renderAll(); observeLabels(); markSelected(); showDetail(key(selected)); syncTitle();
-      });
       document.getElementById("viewToggleList").addEventListener("change", function(e){
         var cb = e.target.closest("[data-view-toggle]"); if (!cb) return;
         var id = cb.getAttribute("data-view-toggle");
@@ -2660,11 +2670,6 @@
         buildToolbar();
         if (!viewEnabled(currentView)) setView(settings.enabledViews[0]);
         else document.querySelectorAll(".tbtn").forEach(function(x){ x.classList.toggle("on", x.getAttribute("data-view") === currentView); });
-      });
-      [["gestDragChk","drag"],["gestDblChk","dbltap"],["gestSwipeNavChk","swipeNav"]].forEach(function(pair){
-        document.getElementById(pair[0]).addEventListener("change", function(e){
-          settings.gestures[pair[1]] = e.target.checked; saveSettings();
-        });
       });
 
       /* ================= add / edit event ================= */
@@ -2694,6 +2699,31 @@
         fillFormDefaults(dateKey);
         openPop("evPop"); prevEvDate = document.getElementById("evDate").value; syncDur();
         setTimeout(function(){ document.getElementById("evTitle").focus(); }, 240);
+      }
+      function whenText(e){
+        function f(k){ var d = parseKey(k); return (d.getMonth() + 1) + "月" + d.getDate() + "日（" + DOW[d.getDay()] + "）"; }
+        var last = addDays(e.endKeyExcl, -1);
+        if (e.allDay) return f(e.startKey) + (last > e.startKey ? " 〜 " + f(last) : "") + "　終日";
+        if (last > e.startKey) return f(e.startKey) + " " + e.startTime + " 〜 " + f(last) + " " + e.endTime;
+        return f(e.startKey) + "　" + e.startTime + "〜" + e.endTime;
+      }
+      function alertText(m){ return m === 0 ? "開始時刻" : alertLabel(m); }
+      function openDetail(uid){
+        var e = findEvent(uid); if (!e) return;
+        var cal = calById(e.calendarId);
+        document.getElementById("dtDot").style.background = e.color;
+        document.getElementById("dtTitle").textContent = e.title || "（無題）";
+        document.getElementById("dtWhen").textContent = whenText(e);
+        document.getElementById("dtCal").textContent = e.local ? "この端末のみ" : (cal ? cal.summary : "");
+        function row(rowId, val, valId){ document.getElementById(rowId).hidden = !val; if (val) document.getElementById(valId).textContent = val; }
+        row("dtLocRow", e.location, "dtLoc");
+        row("dtDescRow", e.description, "dtDesc");
+        document.getElementById("dtRepRow").hidden = !e.rec;
+        var al = (!e.local && e.rem) ? (e.rem.d ? "カレンダーの標準" : (e.rem.o.length ? e.rem.o.map(alertText).join("、") : "なし")) : "";
+        row("dtAlertRow", al, "dtAlert");
+        var eb = document.getElementById("dtEditBtn"); eb.hidden = !(e.writable || e.local);
+        eb.onclick = function(){ closePops(); setTimeout(function(){ openEdit(uid); }, 90); };
+        openPop("dtPop");
       }
       function openEdit(uid){ setTimeout(renderCalPick, 0);
         var e = findEvent(uid); if (!e) return;
@@ -2788,7 +2818,7 @@
       document.getElementById("spClose").addEventListener("click", closeSearch);
       sp.addEventListener("click", function(e){ if (e.target === sp) closeSearch(); });
       spIn.addEventListener("input", runSearch);
-      spRes.addEventListener("click", function(e){ var b = e.target.closest(".sp-row"); if (!b) return; closeSearch(); jumpTo(b.getAttribute("data-k")); openEdit(b.getAttribute("data-u")); });
+      spRes.addEventListener("click", function(e){ var b = e.target.closest(".sp-row"); if (!b) return; closeSearch(); jumpTo(b.getAttribute("data-k")); openDetail(b.getAttribute("data-u")); });
       document.getElementById("calPick").addEventListener("click", function(e){
         var sel = document.getElementById("evCal"), box = document.getElementById("calPick");
         if (e.target.closest(".cp-cur")){ var l = box.querySelector(".cp-list"); l.hidden = !l.hidden; return; }
