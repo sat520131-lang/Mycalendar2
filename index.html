@@ -2505,7 +2505,7 @@
         settings.consented = false; saveSettings(); /* P2-14: 解除時は同意フラグもリセット */
         accessToken = null; calendars = []; events = buildSampleEvents().concat(events.filter(function(x){ return x.local && x.calendarId === "__local"; })); hiddenCals = {}; kvSet(CACHE_KEY, null);
         document.getElementById("calSection").hidden = true;
-        document.getElementById("calColorBox").hidden = true;
+        colorOpenId = null; renderSetCalList();
         document.getElementById("gStatus").textContent = "接続を解除しました。";
         setSync("", "Googleカレンダー未接続");
         renderConnectCard(); renderAll(); observeLabels(); markSelected(); showDetail(key(selected));
@@ -2526,7 +2526,7 @@
         closePops(); copyEvent(p.uid, p.toKey);
       });
       document.getElementById("settingsBtn").addEventListener("click", function(){ openPop("settingsPop"); });
-      document.getElementById("openGoogleBtn").addEventListener("click", function(){ openPop("googlePop"); });
+      var ogb = document.getElementById("openGoogleBtn"); if (ogb) ogb.addEventListener("click", function(){ openPop("googlePop"); });
 
       /* ================= settings UI ================= */
       var presetRow = document.getElementById("presetRow");
