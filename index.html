@@ -597,6 +597,21 @@
       .tag-item .tn{ flex:1; min-width:0; word-break:break-all; font-size:14px; }
       .tag-item button{ border:1px solid var(--line); border-radius:8px; padding:0 10px; min-height:28px; font-size:12px; background:var(--sheet-2); color:var(--ink); }
       .tag-item button.danger{ background:var(--sun); border-color:var(--sun); color:#fff; }
+      /* ---- round 12 ---- */
+      .wk-col{ display:grid; grid-template-rows:repeat(3, minmax(0,1fr)); gap:6px; }
+      .wk-col > *{ min-height:0; }
+      .wk-pair{ display:grid; grid-template-rows:repeat(2, minmax(0,1fr)); gap:6px; min-height:0; }
+      .wk-ev{ display:flex; align-items:center; }
+      .wk-ev .tt{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .wk-ev time{ flex:none; }
+      .tag-chip.fill{ background:rgba(255,255,255,.3); border-color:rgba(255,255,255,.6); color:inherit; }
+      .wk-ev.t .tag-chip{ background:transparent; border-color:currentColor; color:inherit; }
+      .wk-ev .tag-chip{ flex:none; font-size:9px; padding:1px 5px; margin:0 0 0 4px; }
+      .tl-ev .tag-chip, .tg-ev .tag-chip{ font-size:10px; margin:0 4px 0 0; }
+      .tl-ev .tag-chip{ margin:0 0 0 6px; }
+      /* no auto-zoom: every form control is at least 16px, and background taps never zoom */
+      input, select, textarea{ font-size:16px !important; }
+      * { touch-action:pan-x pan-y; }
     </style>
   </head>
   <body>
@@ -2132,7 +2147,7 @@
         if (!evs.length) h += '<div class="wk-none">予定なし</div>';
         evs.forEach(function(e){
           var tcol = (!e.allDay && !multiOf(e));
-          h += '<div class="wk-ev' + (tcol ? ' t' : '') + '" data-ev="'+esc(e.uid)+'" style="' + (tcol ? 'color:'+textOn(e.color, curPaper) : 'background:'+e.color+';color:'+fg(e.color)) + '">' + (e.allDay ? "" : "<time>"+esc(e.startTime)+"</time>") + esc(e.title) + "</div>";
+          h += '<div class="wk-ev' + (tcol ? ' t' : '') + '" data-ev="'+esc(e.uid)+'" style="' + (tcol ? 'color:'+textOn(e.color, curPaper) : 'background:'+e.color+';color:'+fg(e.color)) + '">' + (e.allDay ? "" : "<time>"+esc(e.startTime)+"</time>") + '<span class="tt">' + esc(e.title) + '</span>' + tagChipsHTML(e, !tcol) + "</div>";
         });
         return h + "</div></div>";
       }
@@ -2184,7 +2199,7 @@
         evs.forEach(function(e){
           if (!e.allDay){ tm.push(e); return; }
           h += '<div class="tl-row"><time>終日</time><div class="tl-ev" style="background:'+e.color+';color:'+fg(e.color)+'" data-ev="'+esc(e.uid)+'">'+esc(e.title)
-             + (e.location ? '<small>'+esc(e.location)+'</small>' : '') + '</div></div>';
+             + tagChipsHTML(e, true) + (e.location ? '<small>'+esc(e.location)+'</small>' : '') + '</div></div>';
         });
         h += '</div></div>';
         var first = 480;
@@ -2209,7 +2224,7 @@
           items.forEach(function(o){
             var e = o.e;
             h += '<div class="tg-ev" data-ev="'+esc(e.uid)+'" style="top:'+(o.s*HH/60)+'px;height:'+Math.max(18,(o.en-o.s)*HH/60-1)+'px;left:calc(24px + (100% - 24px) * '+o.c+' / '+o.n
-               + ');width:calc((100% - 24px) / '+o.n+' - 2px);background:'+e.color+';color:'+fg(e.color)+'"><b>'+esc(e.title)+'</b><br><span>'+esc(e.timeLabel)+(e.location ? ' ・ '+esc(e.location) : '')+'</span></div>';
+               + ');width:calc((100% - 24px) / '+o.n+' - 2px);background:'+e.color+';color:'+fg(e.color)+'"><b>'+esc(e.title)+'</b><br><span>'+esc(e.timeLabel)+(e.location ? ' ・ '+esc(e.location) : '')+'</span>' + (evTags(e).length ? '<br>' + tagChipsHTML(e, true) : '') + '</div>';
           });
           if (k === key(TODAY)){ var nw = new Date(); h += '<div class="tg-now" style="top:'+((nw.getHours()*60+nw.getMinutes())*HH/60)+'px"></div>'; }
           h += '</div></div>';
@@ -3021,6 +3036,7 @@
       var tagFilter = [], formTags = [], tagInit = "[]", searchHook = null, tagDelArm = -1, tagDelT = 0;
       function parseTags(v){ if (!v) return []; try { var a = JSON.parse(v); return Array.isArray(a) ? a.filter(function(x){ return typeof x === "string"; }) : []; } catch(e){ return []; } }
       function evTags(e){ return (e.tags || []).filter(function(t){ return settings.tags.indexOf(t) >= 0; }); }
+      function tagChipsHTML(e, fill){ var t = evTags(e); return t.map(function(x){ return '<span class="tag-chip' + (fill ? ' fill' : '') + '">' + esc(x) + '</span>'; }).join(""); }
       function tagChipHTML(t){ return '<span class="tag-chip">' + esc(t) + '</span>'; }
       function tagSpans(e){ var t = evTags(e); return t.length ? '<span class="d-tags">' + t.map(tagChipHTML).join("") + '</span>' : ""; }
       function tagFilterOk(e){ return !tagFilter.length || evTags(e).some(function(t){ return tagFilter.indexOf(t) >= 0; }); }
