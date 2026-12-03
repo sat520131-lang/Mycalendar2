@@ -612,6 +612,29 @@
       /* no auto-zoom: every form control is at least 16px, and background taps never zoom */
       input, select, textarea{ font-size:16px !important; }
       * { touch-action:pan-x pan-y; }
+      /* ---- round 13: tighter spacing, icon close button ---- */
+      header{ padding:0 8px 3px; }
+      .title-block .ym{ font-size:19px; line-height:1.1; }
+      .hbtn{ min-width:36px; height:34px; }
+      .std-nav{ padding:0 8px; }
+      .std-nav .hbtn{ height:26px; min-height:26px; min-width:34px; }
+      .std-nav b{ font-size:14.5px; }
+      .wk-wrap{ padding:2px 6px 4px; gap:5px; }
+      .wk-col, .wk-pair{ gap:4px; }
+      .wk-card{ padding:4px 7px; border-radius:9px; }
+      .wk-num{ font-size:17px; line-height:1; }
+      .wk-card.is-today .wk-num{ width:23px; height:23px; line-height:23px; font-size:14px; }
+      .wk-evs{ margin-top:2px; }
+      .wk-ev{ padding:1.5px 5px; margin-bottom:2px; }
+      .toolbar{ padding:3px 4px; }
+      .tbtn{ min-height:42px; padding:3px 0 2px; gap:1px; }
+      .tbtn svg{ width:21px; height:21px; }
+      .detail-in{ padding:6px 14px 8px; }
+      .d-ev{ padding:5px 0; }
+      .popover .pop-close{ position:sticky; top:0; float:right; width:32px; height:32px; min-width:32px; min-height:32px; margin:0 0 4px 8px; padding:0; border:0; border-radius:50%; background:var(--sheet-2); color:var(--ink-2); font-size:0; line-height:0; display:flex; align-items:center; justify-content:center; z-index:6; }
+      .popover .pop-close::before, .popover .pop-close::after{ content:""; position:absolute; width:14px; height:2px; border-radius:1px; background:currentColor; }
+      .popover .pop-close::before{ transform:rotate(45deg); }
+      .popover .pop-close::after{ transform:rotate(-45deg); }
     </style>
   </head>
   <body>
@@ -2068,7 +2091,7 @@
       }
       function renderMonth(){
         var y = stdCursor.getFullYear(), m = stdCursor.getMonth();
-        var rh = (stage.clientHeight - 46) / 6; monthMax = rh >= 88 ? 3 : 2;
+        var rh = (stage.clientHeight - 32) / 6; monthMax = rh >= 88 ? 3 : 2;
         document.getElementById("view-month").innerHTML =
           '<div class="std-nav"><button class="hbtn" id="stdPrev" aria-label="前の月"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>'
           + '<b>'+y+'年 '+(m+1)+'月</b>'
@@ -2166,8 +2189,8 @@
         var wk = document.querySelector("#view-weekA .wk-pair .wk-card"), wrap = document.querySelector("#view-weekA .wk-wrap");
         if (!wk || !wrap) return;
         var box = wk.querySelector(".wk-evs"), anyEv = document.querySelector("#view-weekA .wk-ev");
-        var overhead = wk.offsetHeight - box.clientHeight, rowH = anyEv ? anyEv.offsetHeight + 2.5 : 21;
-        var needW = overhead + rowH * 2 + 2, unit = 2 * needW + 6, needWrap = 3 * unit + 2 * 6 + 12;
+        var overhead = wk.offsetHeight - box.clientHeight, rowH = anyEv ? anyEv.offsetHeight + 2 : 19;
+        var needW = overhead + rowH * 2 + 2, unit = 2 * needW + 4, needWrap = 3 * unit + 2 * 4 + 6;
         var S = stage.clientHeight + (detail.classList.contains("open") ? detail.offsetHeight : 0);
         weekDetailCap = Math.max(80, Math.round(S - wrap.offsetTop - needWrap));
         fitDetail();
@@ -2766,6 +2789,10 @@
       }
       scrim.addEventListener("click", popsClose);
       document.querySelectorAll("[data-close]").forEach(function(b){ b.addEventListener("click", popsClose); });
+      document.querySelectorAll(".popover .pop-close").forEach(function(b){
+        b.setAttribute("aria-label", "閉じる");
+        var pop = b.closest(".popover"); if (pop && pop.firstChild !== b) pop.insertBefore(b, pop.firstChild);
+      });
       document.addEventListener("keydown", function(e){ if (e.key === "Escape") popsClose(); });
 
       function showTab(t){
